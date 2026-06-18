@@ -1,0 +1,66 @@
+services:
+  mariadb:
+    image: mariadb:11.4
+    container_name: stock-watcher-mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${MARIADB_DATABASE:?Set MARIADB_DATABASE in .env}
+      MARIADB_USER: ${MARIADB_USER:?Set MARIADB_USER in .env}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?Set MARIADB_PASSWORD in .env}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Set MARIADB_ROOT_PASSWORD in .env}
+      TZ: Asia/Seoul
+    expose:
+      - "3306"
+    volumes:
+      - stock_watcher_mariadb:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    container_name: stock-watcher-backend
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: ${SERVER_PORT:-30080}
+      SPRING_DATASOURCE_URL: jdbc:mariadb://mariadb:3306/${MARIADB_DATABASE:?Set MARIADB_DATABASE in .env}?useUnicode=true&characterEncoding=utf8
+      SPRING_DATASOURCE_USERNAME: ${MARIADB_USER:?Set MARIADB_USER in .env}
+      SPRING_DATASOURCE_PASSWORD: ${MARIADB_PASSWORD:?Set MARIADB_PASSWORD in .env}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:30000,http://127.0.0.1:30000}
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:19000}
+      LLM_MODEL: ${LLM_MODEL:-local-model}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-45}
+      TZ: Asia/Seoul
+    expose:
+      - "30080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: stock-watcher-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      APORTAL_WIDGET_BASE_URL: ${APORTAL_WIDGET_BASE_URL:-}
+      APORTAL_WIDGET_API_TOKEN: ${APORTAL_WIDGET_API_TOKEN:-}
+      APORTAL_WIDGET_CHATBOT_ID: ${APORTAL_WIDGET_CHATBOT_ID:-}
+      APORTAL_WIDGET_CHAT_MODE: ${APORTAL_WIDGET_CHAT_MODE:-plan}
+      APORTAL_WIDGET_TITLE: ${APORTAL_WIDGET_TITLE:-Stock Watcher AI}
+      APORTAL_WIDGET_PRIMARY_COLOR: ${APORTAL_WIDGET_PRIMARY_COLOR:-#1D54A3}
+      APORTAL_WIDGET_POSITION: ${APORTAL_WIDGET_POSITION:-right}
+      APORTAL_WIDGET_OPEN: ${APORTAL_WIDGET_OPEN:-false}
+    ports:
+      - "30000:80"
+
+volumes:
+  stock_watcher_mariadb:

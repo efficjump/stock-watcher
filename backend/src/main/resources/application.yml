@@ -1,0 +1,43 @@
+server:
+  port: ${SERVER_PORT:30080}
+
+spring:
+  application:
+    name: stock-watcher
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mariadb://localhost:30002/stock_watcher?useUnicode=true&characterEncoding=utf8}
+    username: ${SPRING_DATASOURCE_USERNAME:stock_watcher}
+    password: ${SPRING_DATASOURCE_PASSWORD:stock_watcher}
+    driver-class-name: org.mariadb.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          time_zone: UTC
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+stock-watcher:
+  http:
+    user-agent: ${APP_USER_AGENT:StockWatcher}
+  market:
+    yahoo-chart-base-url: ${YAHOO_CHART_BASE_URL:https://query1.finance.yahoo.com/v8/finance/chart}
+    yahoo-search-base-url: ${YAHOO_SEARCH_BASE_URL:https://query2.finance.yahoo.com/v1/finance/search}
+  ai:
+    llm-base-url: ${LLM_BASE_URL:http://host.docker.internal:19000}
+    llm-model: ${LLM_MODEL:local-model}
+    llm-api-key: ${LLM_API_KEY:}
+    request-timeout-seconds: ${LLM_TIMEOUT_SECONDS:45}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:30000,http://127.0.0.1:30000}

@@ -1,3 +1,5 @@
+**English** | [한국어](README.ko.md)
+
 # Stock Watcher
 
 Stock Watcher is a full-stack investment analysis dashboard for real-time watchlists, technical signals, theme research, backtesting, and portfolio rebalancing. It combines a Spring Boot API, React dashboard, MariaDB, WebSocket updates, and an optional LLM-compatible endpoint into a reproducible Docker Compose stack.
